@@ -1,0 +1,12 @@
+PyQt6
+mysql-connector-python
+pandas
+numpy
+matplotlib
+opencv-python
+pyzbar
+qrcode
+Pillow
+reportlab
+google-cloud-texttospeech
+edge-tts

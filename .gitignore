@@ -1,0 +1,15 @@
+__pycache__/
+**/__pycache__/
+*.pyc
+.env
+google-tts-key.json
+google-service-account*.json
+*-service-account.json
+venv/
+.venv/
+storage/invoices/*.pdf
+storage/qrcodes/*.png
+storage/reports/*.csv
+storage/product_images/*
+.idea/
+.vscode/
