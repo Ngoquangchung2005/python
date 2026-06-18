@@ -21,7 +21,10 @@ def verify_password(password: str, stored_password: str) -> bool:
     stored_password = stored_password or ""
 
     if not is_password_hash(stored_password):
-        return hmac.compare_digest(password, stored_password)
+        return hmac.compare_digest(
+            password.encode("utf-8"),
+            stored_password.encode("utf-8"),
+        )
 
     try:
         algorithm, iterations, salt, digest = stored_password.split("$", 3)
