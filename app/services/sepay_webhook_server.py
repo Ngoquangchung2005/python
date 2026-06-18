@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import threading
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -8,6 +9,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 from config import settings
+
+logger = logging.getLogger(__name__)
 
 
 _SERVER_LOCK = threading.Lock()
@@ -30,7 +33,13 @@ def start_sepay_webhook_server() -> bool:
                 (settings.SEPAY_WEBHOOK_HOST, settings.SEPAY_WEBHOOK_PORT),
                 _SepayWebhookHandler,
             )
-        except OSError:
+        except OSError as exc:
+            logger.warning(
+                "Không khởi động được webhook server tại %s:%s: %s",
+                settings.SEPAY_WEBHOOK_HOST,
+                settings.SEPAY_WEBHOOK_PORT,
+                exc,
+            )
             return False
 
         thread = threading.Thread(target=server.serve_forever, daemon=True)
