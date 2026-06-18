@@ -24,10 +24,7 @@ class UserRepository(BaseRepository):
             WHERE username = %s OR email = %s
             LIMIT 1
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (username, username))
-            row = cursor.fetchone()
-            return self._map_user(row) if row else None
+        return self._fetch_one(query, (username, username), self._map_user)
 
     def find_by_email(self, email: str) -> Optional[User]:
         query = """
@@ -36,10 +33,7 @@ class UserRepository(BaseRepository):
             WHERE email = %s
             LIMIT 1
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (email,))
-            row = cursor.fetchone()
-            return self._map_user(row) if row else None
+        return self._fetch_one(query, (email,), self._map_user)
 
     def get_user_by_id(self, user_id: int) -> Optional[User]:
         query = """
@@ -48,10 +42,7 @@ class UserRepository(BaseRepository):
             WHERE id = %s
             LIMIT 1
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (user_id,))
-            row = cursor.fetchone()
-            return self._map_user(row) if row else None
+        return self._fetch_one(query, (user_id,), self._map_user)
 
     def get_all_users(self) -> list[User]:
         query = """
@@ -59,9 +50,7 @@ class UserRepository(BaseRepository):
             FROM users
             ORDER BY created_at DESC, id DESC
         """
-        with self._cursor() as cursor:
-            cursor.execute(query)
-            return [self._map_user(row) for row in cursor.fetchall()]
+        return self._fetch_all(query, mapper=self._map_user)
 
     def create_user(self, username: str, password: str, full_name: str, role: str, email: str = "") -> int:
         query = """
@@ -95,8 +84,7 @@ class UserRepository(BaseRepository):
             return cursor.rowcount > 0
 
     def count_by_role(self, role: str) -> int:
-        query = "SELECT COUNT(*) AS total FROM users WHERE role = %s"
-        with self._cursor() as cursor:
-            cursor.execute(query, (role,))
-            row = cursor.fetchone() or {}
-            return int(row.get("total", 0) or 0)
+        return self._count(
+            "SELECT COUNT(*) AS total FROM users WHERE role = %s",
+            (role,),
+        )

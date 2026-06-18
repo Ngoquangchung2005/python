@@ -12,7 +12,9 @@ from config import settings
 
 from app.repositories.report_repository import ReportRepository
 from app.services.exceptions import NotFoundError, ValidationError
+from app.services.helpers import safe_to_decimal
 from app.services.loyalty_service import LoyaltyService
+from app.utils.formatters import format_invoice_status, format_payment_method
 
 
 class ReportService:
@@ -717,22 +719,13 @@ class ReportService:
         return pd.to_datetime(series, errors="coerce")
 
     def _to_decimal(self, value: Any) -> Decimal:
-        try:
-            return Decimal(str(value or 0))
-        except Exception:
-            return Decimal("0")
+        return safe_to_decimal(value)
 
     def _payment_text(self, method: Any) -> str:
-        labels = {
-            "cash": "Tiền mặt",
-            "bank_transfer": "Chuyển khoản",
-            "card": "Thẻ",
-        }
-        return labels.get(str(method or ""), str(method or ""))
+        return format_payment_method(str(method or ""))
 
     def _status_text(self, status: Any) -> str:
-        labels = {"paid": "Hoàn tất", "completed": "Hoàn tất"}
-        return labels.get(str(status or ""), str(status or ""))
+        return format_invoice_status(str(status or ""))
 
     def _datetime_text(self, value: Any) -> str:
         if hasattr(value, "strftime"):

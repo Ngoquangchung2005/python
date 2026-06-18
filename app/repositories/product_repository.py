@@ -29,9 +29,7 @@ class ProductRepository(BaseRepository):
             FROM products
             ORDER BY created_at DESC, id DESC
         """
-        with self._cursor() as cursor:
-            cursor.execute(query)
-            return [self._map_product(row) for row in cursor.fetchall()]
+        return self._fetch_all(query, mapper=self._map_product)
 
     def get_active_products(self) -> list[Product]:
         query = """
@@ -41,9 +39,7 @@ class ProductRepository(BaseRepository):
             WHERE status = %s
             ORDER BY name ASC
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (PRODUCT_STATUS_ACTIVE,))
-            return [self._map_product(row) for row in cursor.fetchall()]
+        return self._fetch_all(query, (PRODUCT_STATUS_ACTIVE,), self._map_product)
 
     def find_by_code(self, product_code: str) -> Optional[Product]:
         query = """
@@ -53,10 +49,7 @@ class ProductRepository(BaseRepository):
             WHERE product_code = %s
             LIMIT 1
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (product_code,))
-            row = cursor.fetchone()
-            return self._map_product(row) if row else None
+        return self._fetch_one(query, (product_code,), self._map_product)
 
     def get_by_id(self, product_id: int) -> Optional[Product]:
         query = """
@@ -66,10 +59,7 @@ class ProductRepository(BaseRepository):
             WHERE id = %s
             LIMIT 1
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (product_id,))
-            row = cursor.fetchone()
-            return self._map_product(row) if row else None
+        return self._fetch_one(query, (product_id,), self._map_product)
 
     def create(self, product: Product) -> int:
         query = """
@@ -151,9 +141,7 @@ class ProductRepository(BaseRepository):
             ORDER BY created_at DESC, id DESC
         """
         search_value = f"%{keyword}%"
-        with self._cursor() as cursor:
-            cursor.execute(query, (search_value, search_value))
-            return [self._map_product(row) for row in cursor.fetchall()]
+        return self._fetch_all(query, (search_value, search_value), self._map_product)
 
     def get_low_stock_products(self) -> list[Product]:
         query = """
@@ -163,20 +151,16 @@ class ProductRepository(BaseRepository):
             WHERE status = %s AND quantity <= min_quantity
             ORDER BY quantity ASC, name ASC
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (PRODUCT_STATUS_ACTIVE,))
-            return [self._map_product(row) for row in cursor.fetchall()]
+        return self._fetch_all(query, (PRODUCT_STATUS_ACTIVE,), self._map_product)
 
     def get_active_product_count(self) -> int:
-        query = "SELECT COUNT(*) AS total FROM products WHERE status = %s"
-        with self._cursor() as cursor:
-            cursor.execute(query, (PRODUCT_STATUS_ACTIVE,))
-            row = cursor.fetchone()
-            return int(row["total"]) if row else 0
+        return self._count(
+            "SELECT COUNT(*) AS total FROM products WHERE status = %s",
+            (PRODUCT_STATUS_ACTIVE,),
+        )
 
     def has_invoice_details(self, product_id: int) -> bool:
-        query = "SELECT COUNT(*) AS total FROM invoice_details WHERE product_id = %s"
-        with self._cursor() as cursor:
-            cursor.execute(query, (product_id,))
-            row = cursor.fetchone()
-            return bool(row and row["total"] > 0)
+        return self._count(
+            "SELECT COUNT(*) AS total FROM invoice_details WHERE product_id = %s",
+            (product_id,),
+        ) > 0

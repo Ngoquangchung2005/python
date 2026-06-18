@@ -35,9 +35,7 @@ class StockRepository(BaseRepository):
             FROM stock_logs
             ORDER BY created_at DESC, id DESC
         """
-        with self._cursor() as cursor:
-            cursor.execute(query)
-            return [self._map_stock_log(row) for row in cursor.fetchall()]
+        return self._fetch_all(query, mapper=self._map_stock_log)
 
     def get_logs_by_product(self, product_id: int) -> list[StockLog]:
         query = """
@@ -46,6 +44,4 @@ class StockRepository(BaseRepository):
             WHERE product_id = %s
             ORDER BY created_at DESC, id DESC
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (product_id,))
-            return [self._map_stock_log(row) for row in cursor.fetchall()]
+        return self._fetch_all(query, (product_id,), self._map_stock_log)

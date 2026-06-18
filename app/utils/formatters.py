@@ -2,14 +2,16 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.services.helpers import safe_to_decimal
+
 
 def decimal_or_zero(value: Any) -> Decimal:
-    if value in (None, ""):
-        return Decimal("0")
-    try:
-        return Decimal(str(value))
-    except (InvalidOperation, TypeError, ValueError):
-        return Decimal("0")
+    """Convert *value* to Decimal, returning ``Decimal("0")`` on failure.
+
+    This is an alias for :func:`app.services.helpers.safe_to_decimal`.
+    Kept for backward-compatibility with existing callers.
+    """
+    return safe_to_decimal(value)
 
 
 def format_currency_vnd(value: Any) -> str:
@@ -35,13 +37,15 @@ def format_datetime(value: Any, fmt: str = "%d/%m/%Y %H:%M:%S") -> str:
     return str(value)
 
 
+PAYMENT_METHOD_LABELS = {
+    "cash": "Tiền mặt",
+    "bank_transfer": "Chuyển khoản",
+    "card": "Thẻ",
+}
+
+
 def format_payment_method(payment_method: str) -> str:
-    labels = {
-        "cash": "Tien mat",
-        "bank_transfer": "Chuyen khoan",
-        "card": "The",
-    }
-    return labels.get(payment_method, payment_method)
+    return PAYMENT_METHOD_LABELS.get(str(payment_method or ""), str(payment_method or ""))
 
 
 def format_rank(rank_level: str) -> str:
@@ -54,9 +58,21 @@ def format_rank(rank_level: str) -> str:
     return labels.get(rank_level, rank_level)
 
 
+INVOICE_STATUS_LABELS = {
+    "paid": "Hoàn tất",
+    "completed": "Hoàn tất",
+    "pending": "Chờ thanh toán",
+}
+
+ENTITY_STATUS_LABELS = {
+    "active": "Đang hoạt động",
+    "inactive": "Ngừng hoạt động",
+}
+
+
 def format_status(status: str) -> str:
-    labels = {
-        "active": "Dang hoat dong",
-        "inactive": "Ngung hoat dong",
-    }
-    return labels.get(status, status)
+    return ENTITY_STATUS_LABELS.get(status, status)
+
+
+def format_invoice_status(status: str) -> str:
+    return INVOICE_STATUS_LABELS.get(str(status or ""), str(status or ""))
