@@ -27,5 +27,5 @@ class BaseController:
             return self._success(action(), success_message)
         except (ServiceError, ValueError) as exc:
             return self._failure(str(exc))
-        except Exception as exc:
-            return self._failure(f"Lỗi không xác định: {exc}")
+        except Exception:
+            return self._failure("Lỗi không xác định")

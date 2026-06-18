@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 import json
 import threading
 from datetime import datetime
@@ -13,6 +14,7 @@ from config import settings
 _SERVER_LOCK = threading.Lock()
 _SERVER: ThreadingHTTPServer | None = None
 _LOG_LOCK = threading.Lock()
+_MAX_REQUEST_BODY_BYTES = 1_048_576
 
 
 def start_sepay_webhook_server() -> bool:
@@ -117,6 +119,11 @@ class _SepayWebhookHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             length = 0
+
+        if length <= 0 or length > _MAX_REQUEST_BODY_BYTES:
+            self._write_json(413, {"success": False, "message": "Payload too large"})
+            return
+
         body = self.rfile.read(length)
 
         try:
@@ -138,8 +145,11 @@ class _SepayWebhookHandler(BaseHTTPRequestHandler):
     def _is_authorized(self) -> bool:
         expected_key = settings.SEPAY_WEBHOOK_API_KEY.strip()
         if not expected_key:
-            return True
-        return self.headers.get("Authorization", "").strip() == f"Apikey {expected_key}"
+            return False
+        return hmac.compare_digest(
+            self.headers.get("Authorization", "").strip(),
+            f"Apikey {expected_key}",
+        )
 
     def _write_json(self, status_code: int, payload: dict[str, Any]) -> None:
         body = json.dumps(payload).encode("utf-8")
