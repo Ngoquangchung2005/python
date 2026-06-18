@@ -1,7 +1,10 @@
+import logging
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 from app.core.constants import APP_NAME
 from app.utils.formatters import (
@@ -258,7 +261,8 @@ def _register_fonts() -> tuple[str, str]:
                 pdfmetrics.registerFont(TTFont(regular_name, str(regular_path)))
                 pdfmetrics.registerFont(TTFont(bold_name, str(bold_path)))
                 return regular_name, bold_name
-            except Exception:
+            except (OSError, ValueError, KeyError) as exc:
+                logger.debug("Không đăng ký được font %s: %s", regular_name, exc)
                 continue
 
     return "Helvetica", "Helvetica-Bold"

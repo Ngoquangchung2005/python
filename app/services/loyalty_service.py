@@ -1,3 +1,4 @@
+import logging
 from decimal import Decimal
 
 from app.core.constants import (
@@ -12,6 +13,8 @@ from app.repositories.customer_repository import CustomerRepository
 from app.services.exceptions import NotFoundError
 from app.services.helpers import to_decimal
 from app.services.loyalty_settings_service import LoyaltySettingsService
+
+logger = logging.getLogger(__name__)
 
 
 class LoyaltyService:
@@ -32,7 +35,8 @@ class LoyaltyService:
     def calculate_rank(self, points) -> str:
         try:
             return self.settings_service.calculate_rank(int(points or 0))
-        except Exception:
+        except (OSError, RuntimeError) as exc:
+            logger.warning("Không đọc được cấu hình hạng, dùng mặc định: %s", exc)
             points = int(points or 0)
             if points >= 700:
                 return RANK_DIAMOND
@@ -45,7 +49,8 @@ class LoyaltyService:
     def discount_for_rank(self, rank_level: str | None) -> Decimal:
         try:
             return self.settings_service.discount_for_rank(rank_level)
-        except Exception:
+        except (OSError, RuntimeError) as exc:
+            logger.warning("Không đọc được giảm giá cho hạng '%s', trả về 0%%: %s", rank_level, exc)
             return Decimal("0")
 
     def calculate_discount(self, total_amount, rank_level: str | None) -> tuple[Decimal, Decimal]:

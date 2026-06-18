@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+import asyncio
+import logging
 import os
 import subprocess
 import sys
 import tempfile
-import asyncio
 import threading
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 
 def payment_received_message(amount: Any) -> str:
@@ -68,7 +71,8 @@ def _speak_with_edge_tts(message: str) -> bool:
                 pitch=pitch,
             ).save(audio_path)
         )
-    except Exception:
+    except (OSError, RuntimeError, asyncio.CancelledError) as exc:
+        logger.debug("Edge TTS không tạo được audio: %s", exc)
         try:
             Path(audio_path).unlink(missing_ok=True)
         except (OSError, UnboundLocalError):
@@ -109,7 +113,8 @@ def _speak_with_google_tts(message: str) -> bool:
                 pitch=_float_env("SUPERPOS_GOOGLE_TTS_PITCH", 0.0),
             ),
         )
-    except Exception:
+    except (OSError, RuntimeError, ValueError) as exc:
+        logger.debug("Google TTS không tạo được audio: %s", exc)
         return False
 
     try:

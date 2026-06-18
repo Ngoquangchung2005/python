@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import logging
 from typing import Any, Callable
 
 from PyQt6.QtCore import QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QImage, QPixmap
 from PyQt6.QtWidgets import QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
+
+logger = logging.getLogger(__name__)
 
 SCANNER_STYLESHEET = """
 QDialog {
@@ -233,14 +236,14 @@ class BarcodeScannerDialog(QDialog):
     def _start_camera(self) -> None:
         try:
             import cv2
-        except Exception:
+        except ImportError:
             self.preview.setText("Không mở được bộ quét")
             self.status_label.setText("Cần cài đặt opencv-python, pyzbar và cấu hình camera để quét mã.")
             return
 
         try:
             from pyzbar.pyzbar import ZBarSymbol, decode
-        except Exception:
+        except ImportError:
             ZBarSymbol = None
             decode = None
 
@@ -317,7 +320,8 @@ class BarcodeScannerDialog(QDialog):
                 return cv2.barcode.BarcodeDetector()
             if hasattr(cv2, "barcode_BarcodeDetector"):
                 return cv2.barcode_BarcodeDetector()
-        except Exception:
+        except (AttributeError, cv2.error):
+            logger.debug("Không tạo được BarcodeDetector OpenCV")
             return None
         return None
 
@@ -334,7 +338,7 @@ class BarcodeScannerDialog(QDialog):
         try:
             if self.cap is not None:
                 self.cap.set(prop, value)
-        except Exception:
+        except (AttributeError, OSError):
             pass
 
     def _update_frame(self) -> None:
@@ -613,7 +617,7 @@ class BarcodeScannerDialog(QDialog):
             return None
         try:
             result = self.qr_detector.detectAndDecode(image)
-        except Exception:
+        except (AttributeError, RuntimeError):
             return None
         return self._extract_detector_text(result)
 
@@ -622,7 +626,7 @@ class BarcodeScannerDialog(QDialog):
             return None
         try:
             result = self.barcode_detector.detectAndDecode(image)
-        except Exception:
+        except (AttributeError, RuntimeError):
             return None
         return self._extract_detector_text(result)
 

@@ -4,7 +4,7 @@ import csv
 import html
 import zipfile
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -719,7 +719,7 @@ class ReportService:
     def _to_decimal(self, value: Any) -> Decimal:
         try:
             return Decimal(str(value or 0))
-        except Exception:
+        except (InvalidOperation, TypeError, ValueError):
             return Decimal("0")
 
     def _payment_text(self, method: Any) -> str:

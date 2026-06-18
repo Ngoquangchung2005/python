@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 from app.core.constants import (
     CUSTOMER_STATUS_ACTIVE,
@@ -604,6 +607,7 @@ class SaleService:
         try:
             from app.utils.invoice_pdf import export_invoice_pdf
         except ModuleNotFoundError:
+            logger.warning("Thiếu thư viện reportlab, không xuất được PDF hóa đơn")
             return None
 
         return export_invoice_pdf(**invoice_payload)

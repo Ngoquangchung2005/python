@@ -1,11 +1,14 @@
+import logging
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 
 def scan_code_from_camera(camera_index: int = 0) -> Optional[str]:
     try:
         import cv2
         from pyzbar.pyzbar import decode
-    except Exception:
+    except ImportError:
         return None
 
     cap = None
@@ -33,14 +36,15 @@ def scan_code_from_camera(camera_index: int = 0) -> Optional[str]:
             cv2.imshow(window_name, frame)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 return None
-    except Exception:
+    except (AttributeError, OSError, RuntimeError) as exc:
+        logger.warning("Lỗi quét mã từ camera: %s", exc)
         return None
     finally:
         if cap is not None:
             cap.release()
         try:
             cv2.destroyAllWindows()
-        except Exception:
+        except OSError:
             pass
 
 

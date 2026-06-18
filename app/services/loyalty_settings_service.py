@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.core.constants import RANK_BRONZE, RANK_DIAMOND, RANK_GOLD, RANK_SILVER
@@ -79,7 +79,7 @@ class LoyaltySettingsService:
 
             try:
                 discount = Decimal(str(row.get("discount_percent", 0)))
-            except Exception as exc:
+            except (InvalidOperation, TypeError, ValueError) as exc:
                 raise ValidationError(f"Giảm giá hạng {self.RANK_LABELS[rank]} không hợp lệ") from exc
 
             if min_points < 0:
