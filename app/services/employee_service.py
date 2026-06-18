@@ -1,7 +1,8 @@
 from app.core.constants import ROLE_ADMIN, ROLE_STAFF
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
-from app.services.exceptions import NotFoundError, ValidationError
+from app.services.exceptions import ValidationError
+from app.services.helpers import require_found
 from app.utils.password_hasher import hash_password
 
 
@@ -75,10 +76,10 @@ class EmployeeService:
         return self.user_repository.delete_user(user_id)
 
     def _require_user(self, user_id: int) -> User:
-        user = self.user_repository.get_user_by_id(user_id)
-        if user is None:
-            raise NotFoundError("Không tìm thấy tài khoản")
-        return user
+        return require_found(
+            self.user_repository.get_user_by_id(user_id),
+            "Không tìm thấy tài khoản",
+        )
 
     def _validate_required(self, username: str, full_name: str, role: str) -> None:
         if not username:

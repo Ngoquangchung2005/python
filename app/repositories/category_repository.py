@@ -19,9 +19,7 @@ class CategoryRepository(BaseRepository):
             FROM categories
             ORDER BY name ASC
         """
-        with self._cursor() as cursor:
-            cursor.execute(query)
-            return [self._map_category(row) for row in cursor.fetchall()]
+        return self._fetch_all(query, mapper=self._map_category)
 
     def create(self, name: str) -> int:
         query = "INSERT INTO categories (name) VALUES (%s)"
@@ -48,9 +46,7 @@ class CategoryRepository(BaseRepository):
             WHERE name LIKE %s
             ORDER BY name ASC
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (f"%{keyword}%",))
-            return [self._map_category(row) for row in cursor.fetchall()]
+        return self._fetch_all(query, (f"%{keyword}%",), self._map_category)
 
     def get_by_id(self, category_id: int) -> Optional[Category]:
         query = """
@@ -59,14 +55,10 @@ class CategoryRepository(BaseRepository):
             WHERE id = %s
             LIMIT 1
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (category_id,))
-            row = cursor.fetchone()
-            return self._map_category(row) if row else None
+        return self._fetch_one(query, (category_id,), self._map_category)
 
     def has_products(self, category_id: int) -> bool:
-        query = "SELECT COUNT(*) AS total FROM products WHERE category_id = %s"
-        with self._cursor() as cursor:
-            cursor.execute(query, (category_id,))
-            row = cursor.fetchone()
-            return bool(row and row["total"] > 0)
+        return self._count(
+            "SELECT COUNT(*) AS total FROM products WHERE category_id = %s",
+            (category_id,),
+        ) > 0

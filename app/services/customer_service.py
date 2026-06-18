@@ -1,10 +1,11 @@
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from app.core.constants import CUSTOMER_STATUS_ACTIVE, CUSTOMER_STATUS_INACTIVE, POINT_AMOUNT_UNIT
 from app.models.customer import Customer
 from app.repositories.customer_repository import CustomerRepository
-from app.services.exceptions import NotFoundError, ValidationError
+from app.services.exceptions import ValidationError
+from app.services.helpers import require_found, safe_to_decimal, search_or_list_all
 
 
 class CustomerService:
@@ -44,10 +45,10 @@ class CustomerService:
         if status not in self.VALID_STATUSES:
             raise ValidationError("Trạng thái hội viên không hợp lệ")
 
-        customer = self.customer_repository.get_customer_by_id(customer_id)
-        if customer is None:
-            raise NotFoundError("Không tìm thấy hội viên")
-
+        require_found(
+            self.customer_repository.get_customer_by_id(customer_id),
+            "Không tìm thấy hội viên",
+        )
         return self.customer_repository.update_customer(
             customer_id,
             (full_name or "").strip(),
@@ -56,10 +57,10 @@ class CustomerService:
         )
 
     def deactivate_customer(self, customer_id: int) -> bool:
-        customer = self.customer_repository.get_customer_by_id(customer_id)
-        if customer is None:
-            raise NotFoundError("Không tìm thấy hội viên")
-
+        customer = require_found(
+            self.customer_repository.get_customer_by_id(customer_id),
+            "Không tìm thấy hội viên",
+        )
         return self.customer_repository.update_customer(
             customer_id,
             customer.full_name or "",
@@ -85,7 +86,7 @@ class CustomerService:
                 "customer_id": row.get("customer_id"),
                 "customer_name": row.get("customer_name") or "Hội viên",
                 "customer_phone": row.get("customer_phone") or "",
-                "total_amount": self._to_decimal(row.get("total_amount")),
+                "total_amount": safe_to_decimal(row.get("total_amount")),
                 "payment_method": row.get("payment_method") or "",
                 "created_at": row.get("created_at"),
                 "earned_points": self._earned_points(row.get("total_amount")),
@@ -94,16 +95,15 @@ class CustomerService:
         ]
 
     def search_customers(self, keyword: str) -> list[Customer]:
-        keyword = (keyword or "").strip()
-        if not keyword:
-            return self.get_all_customers()
-        return self.customer_repository.search_customers(keyword)
+        return search_or_list_all(
+            keyword, self.get_all_customers, self.customer_repository.search_customers
+        )
 
     def get_customer_by_id(self, customer_id: int) -> Customer:
-        customer = self.customer_repository.get_customer_by_id(customer_id)
-        if customer is None:
-            raise NotFoundError("Không tìm thấy hội viên")
-        return customer
+        return require_found(
+            self.customer_repository.get_customer_by_id(customer_id),
+            "Không tìm thấy hội viên",
+        )
 
     def validate_phone(self, phone: str) -> str:
         phone = (phone or "").strip().replace(" ", "")
@@ -114,13 +114,7 @@ class CustomerService:
         return phone
 
     def _earned_points(self, total_amount) -> int:
-        amount = self._to_decimal(total_amount)
+        amount = safe_to_decimal(total_amount)
         if amount <= Decimal("0"):
             return 0
         return int(amount / Decimal(POINT_AMOUNT_UNIT))
-
-    def _to_decimal(self, value) -> Decimal:
-        try:
-            return Decimal(str(value or 0))
-        except (InvalidOperation, TypeError, ValueError):
-            return Decimal("0")

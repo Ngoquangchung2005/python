@@ -34,10 +34,7 @@ class CustomerRepository(BaseRepository):
             WHERE phone = %s
             LIMIT 1
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (phone,))
-            row = cursor.fetchone()
-            return self._map_customer(row) if row else None
+        return self._fetch_one(query, (phone,), self._map_customer)
 
     def create_customer(
         self,
@@ -102,9 +99,7 @@ class CustomerRepository(BaseRepository):
             FROM customers
             ORDER BY created_at DESC, id DESC
         """
-        with self._cursor() as cursor:
-            cursor.execute(query)
-            return [self._map_customer(row) for row in cursor.fetchall()]
+        return self._fetch_all(query, mapper=self._map_customer)
 
     def search_customers(self, keyword: str) -> list[Customer]:
         query = """
@@ -115,9 +110,7 @@ class CustomerRepository(BaseRepository):
             ORDER BY created_at DESC, id DESC
         """
         search_value = f"%{keyword}%"
-        with self._cursor() as cursor:
-            cursor.execute(query, (search_value, search_value))
-            return [self._map_customer(row) for row in cursor.fetchall()]
+        return self._fetch_all(query, (search_value, search_value), self._map_customer)
 
     def get_customer_by_id(self, customer_id: int) -> Optional[Customer]:
         query = """
@@ -127,10 +120,7 @@ class CustomerRepository(BaseRepository):
             WHERE id = %s
             LIMIT 1
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (customer_id,))
-            row = cursor.fetchone()
-            return self._map_customer(row) if row else None
+        return self._fetch_one(query, (customer_id,), self._map_customer)
 
     def get_recent_member_purchases(self, limit: int = 3) -> list[dict[str, Any]]:
         query = """
@@ -152,15 +142,10 @@ class CustomerRepository(BaseRepository):
             return cursor.fetchall()
 
     def get_total_customers(self) -> int:
-        query = """
-            SELECT COUNT(*) AS total
-            FROM customers
-            WHERE status = %s
-        """
-        with self._cursor() as cursor:
-            cursor.execute(query, (CUSTOMER_STATUS_ACTIVE,))
-            row = cursor.fetchone()
-            return int(row["total"]) if row else 0
+        return self._count(
+            "SELECT COUNT(*) AS total FROM customers WHERE status = %s",
+            (CUSTOMER_STATUS_ACTIVE,),
+        )
 
     def get_new_customers_this_month(self) -> int:
         query = """
@@ -170,10 +155,7 @@ class CustomerRepository(BaseRepository):
               AND YEAR(created_at) = YEAR(CURRENT_DATE())
               AND MONTH(created_at) = MONTH(CURRENT_DATE())
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (CUSTOMER_STATUS_ACTIVE,))
-            row = cursor.fetchone()
-            return int(row["total"]) if row else 0
+        return self._count(query, (CUSTOMER_STATUS_ACTIVE,))
 
     def get_gold_diamond_customers_count(self) -> int:
         query = """
@@ -182,10 +164,7 @@ class CustomerRepository(BaseRepository):
             WHERE status = %s
               AND rank_level IN ('gold', 'diamond')
         """
-        with self._cursor() as cursor:
-            cursor.execute(query, (CUSTOMER_STATUS_ACTIVE,))
-            row = cursor.fetchone()
-            return int(row["total"]) if row else 0
+        return self._count(query, (CUSTOMER_STATUS_ACTIVE,))
 
     def recalculate_rank_levels(
         self,

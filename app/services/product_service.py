@@ -5,8 +5,14 @@ from app.core.constants import PRODUCT_STATUS_ACTIVE, PRODUCT_STATUS_INACTIVE
 from app.models.product import Product
 from app.repositories.category_repository import CategoryRepository
 from app.repositories.product_repository import ProductRepository
-from app.services.exceptions import NotFoundError, ValidationError
-from app.services.helpers import require_non_negative_int, to_decimal
+from app.services.exceptions import ValidationError
+from app.services.helpers import (
+    require_found,
+    require_non_negative_int,
+    search_or_list_all,
+    to_decimal,
+    validate_required_string,
+)
 
 
 class ProductService:
@@ -28,10 +34,10 @@ class ProductService:
 
     def get_product_by_code(self, product_code: str) -> Product:
         product_code = self._validate_product_code(product_code)
-        product = self.product_repository.find_by_code(product_code)
-        if product is None:
-            raise NotFoundError("Không tìm thấy sản phẩm")
-        return product
+        return require_found(
+            self.product_repository.find_by_code(product_code),
+            "Không tìm thấy sản phẩm",
+        )
 
     def create_product(self, product_data: Product | dict[str, Any]) -> int:
         product = self._build_product(product_data)
@@ -40,32 +46,33 @@ class ProductService:
         return self.product_repository.create(product)
 
     def update_product(self, product_id: int, product_data: Product | dict[str, Any]) -> bool:
-        current = self.product_repository.get_by_id(product_id)
-        if current is None:
-            raise NotFoundError("Không tìm thấy sản phẩm")
-
+        require_found(
+            self.product_repository.get_by_id(product_id),
+            "Không tìm thấy sản phẩm",
+        )
         product = self._build_product(product_data)
         self._ensure_code_not_exists(product.product_code, exclude_id=product_id)
         self._ensure_category_exists(product.category_id)
         return self.product_repository.update(product_id, product)
 
     def deactivate_product(self, product_id: int) -> bool:
-        product = self.product_repository.get_by_id(product_id)
-        if product is None:
-            raise NotFoundError("Không tìm thấy sản phẩm")
+        require_found(
+            self.product_repository.get_by_id(product_id),
+            "Không tìm thấy sản phẩm",
+        )
         return self.product_repository.deactivate(product_id)
 
     def activate_product(self, product_id: int) -> bool:
-        product = self.product_repository.get_by_id(product_id)
-        if product is None:
-            raise NotFoundError("Không tìm thấy sản phẩm")
+        require_found(
+            self.product_repository.get_by_id(product_id),
+            "Không tìm thấy sản phẩm",
+        )
         return self.product_repository.activate(product_id)
 
     def search_products(self, keyword: str) -> list[Product]:
-        keyword = (keyword or "").strip()
-        if not keyword:
-            return self.get_all_products()
-        return self.product_repository.search(keyword)
+        return search_or_list_all(
+            keyword, self.get_all_products, self.product_repository.search
+        )
 
     def get_low_stock_products(self) -> list[Product]:
         return self.product_repository.get_low_stock_products()
@@ -116,12 +123,7 @@ class ProductService:
         )
 
     def _validate_product_code(self, product_code: str) -> str:
-        product_code = (product_code or "").strip()
-        if not product_code:
-            raise ValidationError("Mã sản phẩm là bắt buộc")
-        if len(product_code) > 100:
-            raise ValidationError("Mã sản phẩm quá dài")
-        return product_code
+        return validate_required_string(product_code, "Mã sản phẩm", max_length=100)
 
     def _ensure_code_not_exists(
         self,
